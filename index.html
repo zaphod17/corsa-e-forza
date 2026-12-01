@@ -163,6 +163,37 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .timer .t-label{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer .t-time{font-family:var(--display);font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .timer button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;padding:10px 14px;font-weight:600}
+/* Riepilogo */
+.tabs button{font-size:13px;padding:9px 4px}
+.sum-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.stat b{font-family:var(--display);font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:center}
+.grid .hd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;text-align:center}
+.grid .wk{font-family:var(--display);font-weight:700;font-size:18px;padding-right:2px;line-height:1}
+.grid .wk small{display:block;font-family:var(--body);font-size:10px;font-weight:500;color:var(--muted)}
+.cell{border:1px solid var(--line);border-radius:8px;height:40px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);padding:0;min-width:0}
+.cell.s-done{background:var(--z-e);border-color:var(--z-e);color:var(--surface)}
+.cell.s-part{background:color-mix(in srgb,var(--z-t) 22%,var(--surface));border-color:var(--z-t);color:var(--ink)}
+.cell.s-miss{background:color-mix(in srgb,var(--z-i) 14%,var(--surface));border-color:var(--z-i);color:var(--z-i)}
+.cell.s-today{outline:2px solid var(--accent);outline-offset:1px}
+.grid .pct{font-size:12px;color:var(--muted);text-align:right;min-width:34px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line);background:var(--surface)}
+.legend i.s-done{background:var(--z-e);border-color:var(--z-e)}
+.legend i.s-part{background:color-mix(in srgb,var(--z-t) 22%,var(--surface));border-color:var(--z-t)}
+.legend i.s-miss{background:color-mix(in srgb,var(--z-i) 14%,var(--surface));border-color:var(--z-i)}
+/* Mobilità e backup */
+.card.opt{border-style:dashed}
+.card.opt .kind{color:var(--muted)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea.bk{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.msg{font-size:13px;font-weight:600;color:var(--z-e);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.msg:empty{display:none}
+.msg.err{color:var(--z-i)}
+.p-note{font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 
@@ -178,7 +209,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
   <nav class="tabs" aria-label="Sezioni">
     <button type="button" data-action="view" data-v="plan" aria-pressed="true">Allenamento</button>
-    <button type="button" data-action="view" data-v="pace" aria-pressed="false">Ritmi e test</button>
+    <button type="button" data-action="view" data-v="sum" aria-pressed="false">Riepilogo</button>
+    <button type="button" data-action="view" data-v="pace" aria-pressed="false">Ritmi e dati</button>
     <button type="button" data-action="view" data-v="guide" aria-pressed="false">Guida</button>
   </nav>
 
@@ -251,7 +283,7 @@ const WU={d:'12′',t:'Riscaldamento facile + esercizi tecnici',z:'E'};
 const CD={d:'8′',t:'Defaticamento',z:'E'};
 const EASY_DELOAD={title:'Facile + allunghi',total:45,warm:'e',blocks:[{d:'40′',t:'Corsa facile, settimana di scarico',z:'E'},{d:'6 × 20″',t:'Allunghi, 60–90″ camminando tra uno e l’altro',z:'S'}]};
 const Q={
-  1:{title:'Prova 5 km',total:45,warm:'q',blocks:[WU,{d:'5 km',t:'Al massimo che riesci a tenere, ritmo costante. Annota il tempo e inseriscilo in “Ritmi e test”.',z:'X'},CD]},
+  1:{title:'Prova 5 km',total:45,warm:'q',blocks:[WU,{d:'5 km',t:'Al massimo che riesci a tenere, ritmo costante. Annota il tempo e inseriscilo in “Ritmi e dati”.',z:'X'},CD]},
   2:{title:'Intervalli 4 × 4′',total:45,warm:'q',blocks:[WU,{d:'4 × 4′',t:'3′ di corsetta lenta tra le ripetute',z:'I'},CD]},
   3:{title:'Soglia 3 × 8′',total:48,warm:'q',blocks:[WU,{d:'3 × 8′',t:'2′ di corsetta lenta tra le ripetute',z:'T'},CD]},
   4:EASY_DELOAD,
@@ -331,6 +363,23 @@ const STR={
       {id:'lb5',tag:'5',name:'Dead bug',sets:2,reps:'8 per lato',rest:30,note:'Lento, schiena sempre appoggiata a terra.',q:'dead bug exercise form'}
     ]}
 };
+/* ---------- Mobilità facoltativa ---------- */
+const HIP={n:'Flessori dell’anca in affondo',d:'2 × 30″ per lato',q:'half kneeling hip flexor stretch'};
+const CALF={n:'Polpacci al muro, gamba tesa e piegata',d:'30″ + 30″ per lato',q:'wall calf stretch straight and bent knee'};
+const MOB={
+  up:[
+    {n:'Pettorali allo stipite della porta',d:'2 × 30″ per lato',q:'doorway pec stretch'},
+    {n:'Dorsali in posizione del bambino',d:'2 × 30″',q:'child pose lat stretch'},
+    HIP, CALF
+  ],
+  low:[
+    HIP,
+    {n:'Glutei a figura 4, da sdraiato',d:'2 × 30″ per lato',q:'figure four glute stretch lying'},
+    {n:'Femorali da sdraiato con asciugamano',d:'2 × 30″ per lato',q:'lying hamstring stretch towel'},
+    {n:'Quadricipite in piedi',d:'2 × 30″ per lato',q:'standing quad stretch'},
+    CALF
+  ]
+};
 function rxOf(it,w){
   const f=it.fn&&it.fn(w);
   if(f) return f;
@@ -339,13 +388,14 @@ function rxOf(it,w){
 
 /* ---------- Giorni ---------- */
 const DAYS=[
-  {key:'lun',short:'Lun',long:'Lunedì',run:'Q',str:'UA'},
-  {key:'mar',short:'Mar',long:'Martedì',run:'E1',str:'LA'},
-  {key:'mer',short:'Mer',long:'Mercoledì',rest:true},
-  {key:'gio',short:'Gio',long:'Giovedì',run:'E2',str:'UB'},
-  {key:'ven',short:'Ven',long:'Venerdì',run:'L',str:'LB'},
-  {key:'we',short:'S–D',long:'Weekend',rest:true}
+  {key:'lun',short:'Lun',long:'Lunedì',run:'Q',str:'UA',off:0},
+  {key:'mar',short:'Mar',long:'Martedì',run:'E1',str:'LA',off:1},
+  {key:'mer',short:'Mer',long:'Mercoledì',rest:true,off:2},
+  {key:'gio',short:'Gio',long:'Giovedì',run:'E2',str:'UB',off:3},
+  {key:'ven',short:'Ven',long:'Venerdì',run:'L',str:'LB',off:4},
+  {key:'we',short:'S–D',long:'Weekend',rest:true,off:5}
 ];
+const TRAIN_DAYS=DAYS.filter(d=>!d.rest);
 const dayOf=k=>DAYS.find(d=>d.key===k);
 const TODAY=({1:'lun',2:'mar',3:'mer',4:'gio',5:'ven',6:'we',0:'we'})[new Date().getDay()];
 function weekFromStart(){
@@ -357,6 +407,21 @@ function weekFromStart(){
 }
 function ids(d){const day=dayOf(d);if(day.rest) return [];return ['run'].concat(STR[day.str].items.map(i=>i.id))}
 function prog(w,d){const l=ids(d);const n=l.filter(id=>S.done[w+'|'+d+'|'+id]).length;return [n,l.length]}
+function dayDate(w,dk){
+  if(!S.start) return null;
+  const st=new Date(S.start+'T00:00:00'); if(isNaN(st)) return null;
+  const d=new Date(st); d.setDate(st.getDate()+(w-1)*7+dayOf(dk).off); return d;
+}
+function today0(){const t=new Date();t.setHours(0,0,0,0);return t}
+function dayStatus(w,dk){
+  const [n,t]=prog(w,dk), dt=dayDate(w,dk), td=today0();
+  const isToday=!!dt&&dt.getTime()===td.getTime();
+  if(t>0&&n===t) return {s:'done',n,t,isToday};
+  if(n>0) return {s:'part',n,t,isToday};
+  if(dt&&dt<td) return {s:'miss',n,t,isToday};
+  return {s:'none',n,t,isToday};
+}
+function weekFull(w){return TRAIN_DAYS.every(d=>{const [n,t]=prog(w,d.key);return n===t})}
 
 /* ---------- Render ---------- */
 const app=document.getElementById('app');
@@ -379,10 +444,10 @@ function renderPlan(){
   h+='<section><div class="row-label">Settimana</div><div class="chips" role="group" aria-label="Settimana">';
   for(let w=1;w<=8;w++){
     const isNow=cur===w;
-    h+='<button type="button" class="chip'+(isNow?' now':'')+'" data-action="week" data-w="'+w+'" aria-pressed="'+(S.week===w)+'">'+w+'<span class="sub">'+(DEL(w)?'scarico':(w===1?'test':'&nbsp;'))+'</span></button>';
+    h+='<button type="button" class="chip'+(isNow?' now':'')+(weekFull(w)?' full':'')+'" data-action="week" data-w="'+w+'" aria-pressed="'+(S.week===w)+'">'+w+'<span class="sub">'+(DEL(w)?'scarico':(w===1?'test':'&nbsp;'))+'</span></button>';
   }
   h+='</div>';
-  if(cur&&cur>8) h+='<p class="foot" style="text-align:left;margin-top:8px">Blocco di 8 settimane completato. Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e test” e reimposta la data di inizio.</p>';
+  if(cur&&cur>8) h+='<p class="foot" style="text-align:left;margin-top:8px">Blocco di 8 settimane completato. Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e dati” e reimposta la data di inizio.</p>';
   h+='</section>';
   // Giorni
   h+='<section><div class="row-label">Giorno</div><div class="chips" role="group" aria-label="Giorno">';
@@ -415,7 +480,7 @@ function renderPlan(){
   h+='<div class="sub-h">Riscaldamento</div>'+warmList(run.warm==='q'?WARM_Q:WARM_E);
   h+='<div class="sub-h">Lavoro</div><div class="blocks">'+run.blocks.map(b=>
     '<div class="blk z-'+b.z+'"><span class="bar"></span><div class="in"><div class="top"><span class="d num">'+b.d+'</span><span class="pace num">'+ZLABEL[b.z]+' · '+paceText(b.z)+'</span></div><span class="t">'+b.t+'</span></div></div>').join('')+'</div>';
-  if(!S.t5k) h+='<p class="est">Ritmi stimati da un 5 km in 27:20. Dopo la prova inserisci il tuo tempo in “Ritmi e test”.</p>';
+  if(!S.t5k) h+='<p class="est">Ritmi stimati da un 5 km in 27:20. Dopo la prova inserisci il tuo tempo in “Ritmi e dati”.</p>';
   h+='<div class="actions">'+(run.blocks.some(b=>b.z==='S')?'<a class="btn ghost" href="'+yt('running strides how to')+'" target="_blank" rel="noopener">'+ICON_PLAY+'Come fare gli allunghi</a>':'')+chk(w,day.key,'run','Corsa fatta')+'</div>';
   h+='</div></article>';
 
@@ -440,14 +505,53 @@ function renderPlan(){
        chk(w,day.key,it.id,'Fatto')+'</div></div></div>';
   });
   h+='</div></div></article>';
+  // Mobilità facoltativa
+  const mob=(day.str==='UA'||day.str==='UB')?MOB.up:MOB.low;
+  h+='<article class="card opt"><div class="card-h"><div><div class="kind">3 · Facoltativo</div><h3>Mobilità</h3></div><div class="dur num">5–10′</div></div><div class="card-b">'+
+     '<p class="p-note">Tenute statiche senza molleggiare, fino a una tensione leggera e mai dolore. Serve per sentirti meno rigido, non previene gli infortuni. Non conta nel completamento del giorno.</p>'+
+     warmList(mob)+'<div class="actions">'+chk(w,day.key,'mob','Fatta')+'</div></div></article>';
   h+='<div class="foot"><button type="button" class="linkbtn" data-action="reset">Azzera le spunte di questo giorno</button></div>';
+  app.innerHTML=h;
+}
+
+function renderSummary(){
+  let all=0,tot=0,full=0,miss=0;
+  const cur=weekFromStart();
+  let rows='';
+  for(let w=1;w<=8;w++){
+    let wn=0,wt=0;
+    rows+='<div class="wk">'+w+'<small>'+(DEL(w)?'scarico':(cur===w?'adesso':'&nbsp;'))+'</small></div>';
+    TRAIN_DAYS.forEach(d=>{
+      const st=dayStatus(w,d.key);
+      wn+=st.n; wt+=st.t;
+      if(st.s==='done') full++;
+      if(st.s==='miss') miss++;
+      const txt=st.s==='done'?'✓':st.s==='part'?st.n+'/'+st.t:st.s==='miss'?'saltato':'';
+      const lab=d.long+' settimana '+w+': '+(st.s==='done'?'fatto':st.s==='part'?st.n+' su '+st.t:st.s==='miss'?'saltato':'da fare');
+      rows+='<button type="button" class="cell s-'+st.s+(st.isToday?' s-today':'')+'" data-action="goto" data-w="'+w+'" data-d="'+d.key+'" aria-label="'+lab+'">'+txt+'</button>';
+    });
+    all+=wn; tot+=wt;
+    rows+='<div class="pct">'+Math.round(wn/wt*100)+'%</div>';
+  }
+  let h='<div class="dayhead"><span class="eyebrow">Riepilogo</span><h2>Le tue 8 settimane</h2><div class="meta">Tocca un giorno per aprirlo.</div></div>';
+  h+='<div class="sum-top">'+
+     '<div class="stat"><b>'+full+'<small style="font-size:16px;color:var(--muted)">/32</small></b><span>giorni completi</span></div>'+
+     '<div class="stat"><b>'+Math.round(all/tot*100)+'%</b><span>esercizi e corse fatti</span></div>'+
+     '<div class="stat"><b>'+(S.start?miss:'–')+'</b><span>'+(S.start?'giorni saltati':'imposta la data di inizio')+'</span></div>'+
+     '</div>';
+  h+='<article class="card"><div class="card-b" style="padding-top:14px">';
+  h+='<div class="grid"><div></div>'+TRAIN_DAYS.map(d=>'<div class="hd">'+d.short+'</div>').join('')+'<div></div>'+rows+'</div>';
+  h+='<div class="legend"><span><i class="s-done"></i>Fatto</span><span><i class="s-part"></i>Parziale</span><span><i class="s-miss"></i>Saltato</span><span><i></i>Da fare</span></div>';
+  if(!S.start) h+='<p class="p-note">Per segnare in automatico i giorni saltati imposta la data di inizio in “Ritmi e dati”.</p>';
+  if(miss) h+='<p class="p-note">Hai giorni saltati? Nella Guida trovi come recuperarli o quando lasciarli perdere.</p>';
+  h+='</div></article>';
   app.innerHTML=h;
 }
 
 function renderPace(){
   const Z=zones(), p=pace5k();
   const t=S.t5k?fmt(S.t5k):'';
-  let h='<div class="dayhead"><span class="eyebrow">Ritmi e test</span><h2>I tuoi valori</h2><div class="meta">I ritmi della corsa e le ripetizioni delle trazioni si ricalcolano da qui.</div></div>';
+  let h='<div class="dayhead"><span class="eyebrow">Ritmi e dati</span><h2>I tuoi valori</h2><div class="meta">I ritmi della corsa e le ripetizioni delle trazioni si ricalcolano da qui.</div></div>';
   h+='<article class="card"><div class="card-b" style="padding-top:14px">';
   h+='<div class="field"><label for="in5k">Tempo sui 5 km (mm:ss)</label><input id="in5k" inputmode="numeric" placeholder="27:20" value="'+t+'" autocomplete="off"><span class="hint">'+(S.t5k?'Passo medio '+fmt(p)+'/km.':'Per ora uso una stima di 27:20. Inserisci il tempo della prova della settimana 1.')+'</span></div>';
   h+='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Zona</th><th>Ritmo</th><th>Come la senti</th></tr></thead><tbody>'+
@@ -464,27 +568,83 @@ function renderPace(){
   h+='</div></article>';
 
   h+='<article class="card"><div class="card-b" style="padding-top:14px">';
-  h+='<div class="field"><label for="inStart">Data di inizio (lunedì della settimana 1)</label><input id="inStart" type="date" value="'+(S.start||'')+'"><span class="hint">Con la data impostata la pagina apre da sola la settimana e il giorno corretti.</span></div>';
+  h+='<div class="field"><label for="inStart">Data di inizio (lunedì della settimana 1)</label><input id="inStart" type="date" value="'+(S.start||'')+'"><span class="hint">Con la data impostata la pagina apre da sola la settimana e il giorno corretti, e il Riepilogo segna i giorni saltati.</span></div>';
   h+='</div></article>';
+
+  const nDone=Object.keys(S.done).length;
+  h+='<article class="card"><div class="card-h"><div><div class="kind">Dati</div><h3>Backup</h3></div></div><div class="card-b">'+
+     '<p class="p-note">Salva in un file spunte, tempo sui 5 km, massimale e data di inizio ('+nDone+' spunte ora). Ti serve se cambi telefono o cancelli i dati di Chrome. Fallo ogni tanto, per esempio a fine settimana.</p>'+
+     '<div class="btnrow"><button type="button" class="btn solid" data-action="bk-save">Salva file di backup</button><button type="button" class="btn" data-action="bk-copy">Copia come testo</button></div>'+
+     '<div class="sub-h">Ripristina</div>'+
+     '<div class="field"><label for="inRestore">Da un file di backup</label><input id="inRestore" type="file" accept=".json,application/json"></div>'+
+     '<div class="field"><label for="inRestoreTxt">Oppure incolla il testo del backup</label><textarea id="inRestoreTxt" class="bk" placeholder="{&quot;app&quot;:&quot;corsa-e-forza&quot;, …}"></textarea>'+
+     '<div class="btnrow"><button type="button" class="btn" data-action="bk-paste">Ripristina dal testo</button></div></div>'+
+     '<div class="msg" id="bkMsg" role="status" aria-live="polite"></div>'+
+     '</div></article>';
   app.innerHTML=h;
+}
+
+/* ---------- Backup ---------- */
+let pendingRestore=null;
+function backupData(){return {app:'corsa-e-forza',v:1,savedAt:new Date().toISOString(),t5k:S.t5k,pullMax:S.pullMax,start:S.start,week:S.week,done:S.done}}
+function bkMsg(html,err){const m=document.getElementById('bkMsg');if(m){m.innerHTML=html;m.classList.toggle('err',!!err)}}
+function backupSave(){
+  try{
+    const blob=new Blob([JSON.stringify(backupData(),null,1)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='corsa-e-forza-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    bkMsg('File salvato. Sul telefono lo trovi nella cartella Download.');
+  }catch(e){bkMsg('Non sono riuscito a creare il file. Usa “Copia come testo”.',true)}
+}
+function backupCopy(){
+  const txt=JSON.stringify(backupData());
+  const fallback=()=>{const ta=document.getElementById('inRestoreTxt');if(ta){ta.value=txt;ta.focus();ta.select()}
+    bkMsg('Copia automatica non riuscita: il testo è nel riquadro qui sopra, già selezionato. Copialo a mano.',true)};
+  try{navigator.clipboard.writeText(txt).then(()=>bkMsg('Backup copiato. Incollalo in una nota o in una email a te stesso.'),fallback)}catch(e){fallback()}
+}
+function backupCheck(txt){
+  let d=null;
+  try{d=JSON.parse(String(txt).trim())}catch(e){bkMsg('Il testo non è un backup valido.',true);return}
+  if(!d||d.app!=='corsa-e-forza'||typeof d.done!=='object'||d.done===null){bkMsg('Questo non è un backup di Corsa e Forza.',true);return}
+  pendingRestore=d;
+  const when=d.savedAt?new Date(d.savedAt).toLocaleDateString('it-IT'):'data sconosciuta';
+  bkMsg('Backup del '+when+' con '+Object.keys(d.done).length+' spunte. Sostituirà i dati attuali di questo telefono.'+
+        '<button type="button" class="btn solid" data-action="bk-confirm">Conferma ripristino</button>');
+}
+function backupApply(){
+  const d=pendingRestore; if(!d) return; pendingRestore=null;
+  S.t5k=(typeof d.t5k==='number'&&d.t5k>0)?d.t5k:null;
+  S.pullMax=(typeof d.pullMax==='number'&&d.pullMax>0)?d.pullMax:6;
+  S.start=typeof d.start==='string'?d.start:'';
+  S.done={}; Object.keys(d.done).forEach(k=>{if(d.done[k]===true) S.done[k]=true});
+  const cw=weekFromStart();
+  S.week=(cw&&cw>=1&&cw<=8)?cw:((typeof d.week==='number'&&d.week>=1&&d.week<=8)?d.week:1);
+  store.set('t5k',S.t5k);store.set('pullMax',S.pullMax);store.set('start',S.start);store.set('done',S.done);store.set('week',S.week);
+  renderPace();
+  bkMsg('Dati ripristinati: '+Object.keys(S.done).length+' spunte.');
 }
 
 function renderGuide(){
   app.innerHTML=
   '<div class="dayhead"><span class="eyebrow">Guida</span><h2>Come funziona il piano</h2></div>'+
-  card('Usare la pagina','<ul><li><b>Video</b> e <b>Immagini</b> aprono una ricerca su YouTube o Google già impostata sull’esercizio. Scegli un video con una dimostrazione chiara.</li><li>Il pulsante con l’orologio avvia il <b>timer di recupero</b>. A fine recupero il telefono emette un suono.</li><li>Le <b>spunte</b> e i tuoi valori restano salvati solo su questo telefono e browser.</li><li>Per averla come un’app: in Chrome tocca il menu <b>⋮</b> e poi <b>Aggiungi a schermata Home</b>.</li></ul>')+
+  card('Usare la pagina','<ul><li><b>Video</b> e <b>Immagini</b> aprono una ricerca su YouTube o Google già impostata sull’esercizio. Scegli un video con una dimostrazione chiara.</li><li>Il pulsante con l’orologio avvia il <b>timer di recupero</b>. A fine recupero il telefono emette un suono.</li><li>Le <b>spunte</b> e i tuoi valori restano salvati solo su questo telefono e browser. Ogni tanto fai un <b>backup</b> da “Ritmi e dati”.</li><li>Il <b>Riepilogo</b> mostra tutte le 8 settimane: giorni fatti, parziali e saltati.</li><li>Per averla come un’app: in Chrome tocca il menu <b>⋮</b> e poi <b>Aggiungi a schermata Home</b>.</li></ul>')+
   card('La settimana','<ul><li><b>Lun</b> qualità + parte superiore A</li><li><b>Mar</b> facile + gambe A</li><li><b>Mer</b> riposo</li><li><b>Gio</b> facile con allunghi + parte superiore B</li><li><b>Ven</b> lungo + gambe B e core</li><li><b>Sab–Dom</b> riposo</li></ul><p>Prima la corsa, poi la forza, con 5–15′ di pausa. Corsa intensa abbinata alla parte superiore, corsa facile abbinata alle gambe.</p>')+
   card('Intensità della forza','<ul><li><b>RIR</b> sono le ripetizioni che ti restano: RIR 2 vuol dire fermarsi quando ne potresti fare ancora 2.</li><li><b>Doppia progressione</b>: quando completi tutte le serie al massimo delle ripetizioni indicate, rendi l’esercizio più difficile (più peso, zaino, discesa più lenta o variante più dura).</li><li><b>Zaino con i dischi</b>: aggiunge fino a 16 kg a trazioni, dip, piegamenti e split squat.</li><li><b>Settimane 4 e 8</b>: scarico, 2 serie e RIR 4.</li></ul>')+
   card('Corsa','<ul><li>Circa l’80% del tempo va corso a ritmo facile. All’inizio sembra troppo lento, ed è normale.</li><li>Non allungare un’uscita singola più del 10% rispetto alla più lunga degli ultimi 30 giorni.</li><li>Nelle prime 2 settimane le corse facili devono essere davvero lente.</li></ul>')+
   card('Recupero e alimentazione','<ul><li><b>Proteine</b>: 1,6–2,2 g per kg al giorno, in 3–4 pasti.</li><li><b>Prima della seduta</b>: spuntino con carboidrati 1–2 ore prima.</li><li><b>Dopo</b>: cena con 30–40 g di proteine e carboidrati.</li><li><b>Sonno</b>: 7–9 ore. Finisci la qualità del lunedì almeno 60–90′ prima di dormire.</li></ul>')+
+  card('Se salti un giorno','<ul><li><b>Salti il lunedì</b>: fai slittare tutto di un giorno. Martedì la seduta del lunedì, mercoledì quella del martedì, giovedì e venerdì normali.</li><li><b>Salti il martedì</b>: recuperalo il mercoledì.</li><li><b>Salti il giovedì o il venerdì</b>: lascialo perdere e vai avanti. Mai due sedute nello stesso giorno.</li><li><b>Salti una settimana intera</b>: ripetila. Sposta in avanti di 7 giorni la data di inizio.</li><li><b>Salti 2 settimane o più</b>: torna indietro di 1–2 settimane.</li></ul><p>Per una seduta recuperata in un altro giorno, segna le spunte sul giorno originale del piano.</p>')+
+  card('Stretching e mobilità','<p>Non è obbligatorio. Lo stretching statico non riduce gli infortuni della corsa e non toglie l’indolenzimento: quello che protegge è la forza, che fai già. Prima dell’allenamento basta il riscaldamento dinamico. La sezione <b>Mobilità</b> alla fine di ogni giorno è facoltativa: falla se ti senti rigido o ti fa stare bene, dopo la forza, 2 × 30″ per posizione.</p>')+
   card('Quando fermarsi','<p>Dolore localizzato e crescente (stinco, tendine d’Achille, ginocchio) che peggiora mentre corri: fermati 2–3 giorni invece di stringere i denti. L’indolenzimento muscolare diffuso dei primi giorni, soprattutto dopo i Nordic curl, è normale.</p>')+
-  card('Dopo la settimana 8','<p>Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e test”, reimposta la data di inizio e riparti con un nuovo blocco.</p>');
+  card('Dopo la settimana 8','<p>Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e dati”, reimposta la data di inizio e riparti con un nuovo blocco.</p>');
 }
 function card(t,b){return '<article class="card"><div class="card-h"><h3>'+t+'</h3></div><div class="card-b guide">'+b+'</div></article>'}
 
 function render(){
   document.querySelectorAll('[data-action="view"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.view)));
-  if(S.view==='plan') renderPlan(); else if(S.view==='pace') renderPace(); else renderGuide();
+  if(S.view==='plan') renderPlan(); else if(S.view==='sum') renderSummary(); else if(S.view==='pace') renderPace(); else renderGuide();
 }
 
 /* ---------- Eventi ---------- */
@@ -495,10 +655,15 @@ document.addEventListener('click',e=>{
   if(a==='view'){S.view=b.dataset.v;render();window.scrollTo(0,0)}
   else if(a==='week'){S.week=+b.dataset.w;store.set('week',S.week);render()}
   else if(a==='day'){S.day=b.dataset.d;render()}
+  else if(a==='goto'){S.week=+b.dataset.w;S.day=b.dataset.d;store.set('week',S.week);S.view='plan';render();window.scrollTo(0,0)}
+  else if(a==='bk-save'){backupSave()}
+  else if(a==='bk-copy'){backupCopy()}
+  else if(a==='bk-paste'){const ta=document.getElementById('inRestoreTxt');backupCheck(ta?ta.value:'')}
+  else if(a==='bk-confirm'){backupApply()}
   else if(a==='timer'){startTimer(+b.dataset.s,b.dataset.n)}
   else if(a==='reset'){
     if(resetArmed){clearTimeout(resetArmed);resetArmed=null;
-      ids(S.day).forEach(id=>delete S.done[S.week+'|'+S.day+'|'+id]);store.set('done',S.done);render();}
+      ids(S.day).concat(['mob']).forEach(id=>delete S.done[S.week+'|'+S.day+'|'+id]);store.set('done',S.done);render();}
     else{b.textContent='Tocca di nuovo per confermare';resetArmed=setTimeout(()=>{resetArmed=null;b.textContent='Azzera le spunte di questo giorno'},3000)}
   }
 });
@@ -515,6 +680,14 @@ document.addEventListener('change',e=>{
     if(pb) pb.style.width=(tt?n/tt*100:0)+'%';
     const chip=document.querySelector('[data-action="day"][data-d="'+S.day+'"]');
     if(chip){const full=tt>0&&n===tt;chip.classList.toggle('full',full);chip.querySelector('.sub').textContent=full?'fatto':n+'/'+tt}
+    return;
+  }
+  if(t.id==='inRestore'){
+    const f=t.files&&t.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>backupCheck(r.result);
+    r.onerror=()=>bkMsg('Non riesco a leggere il file.',true);
+    r.readAsText(f);
     return;
   }
   if(t.id==='in5k'){
