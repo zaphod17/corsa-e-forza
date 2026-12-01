@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Piano Corsa e Forza</title>
+<meta name="theme-color" content="#16212B">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: colonna unica pensata per il telefono. In alto settimana e giorno, sotto le schede Corsa e Forza impilate, timer di recupero fisso in basso. */
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --ink:#16212B; --muted:#5A6774; --line:#D8DFE6; --soft:#E5EAEF;
+  --accent:#C2412A; --accent-ink:#FFFFFF;
+  --z-e:#2B7754; --z-t:#9A600C; --z-i:#C2412A; --z-x:#5B4A9E; --z-s:#356A9F;
+  --display:'Barlow Condensed','Arial Narrow','Roboto Condensed',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E141A; --surface:#17202A; --ink:#E6ECF1; --muted:#97A5B2; --line:#2A3743; --soft:#1F2A35;
+    --accent:#EB6E52; --accent-ink:#1A0E0A;
+    --z-e:#5CC394; --z-t:#E2A84C; --z-i:#EB6E52; --z-x:#A897EA; --z-s:#7DB1E8;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#17202A; --ink:#E6ECF1; --muted:#97A5B2; --line:#2A3743; --soft:#1F2A35;
+  --accent:#EB6E52; --accent-ink:#1A0E0A;
+  --z-e:#5CC394; --z-t:#E2A84C; --z-i:#EB6E52; --z-x:#A897EA; --z-s:#7DB1E8;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 140px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;margin:0;text-wrap:balance;line-height:1.05}
+h1{font-size:30px;text-transform:uppercase}
+h2{font-size:24px}
+h3{font-size:20px}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Testata */
+.brand{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.brand small{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+.row-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:10px;min-width:44px;padding:7px 10px;font-weight:600;text-align:center;position:relative;line-height:1.1}
+.chip .sub{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed="true"] .sub{color:var(--bg);opacity:.75}
+.chip.now::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.chip.full{border-color:var(--z-e)}
+.chip.full .sub{color:var(--z-e)}
+.chip[aria-pressed="true"].full .sub{color:var(--bg)}
+
+/* Intestazione giorno */
+.dayhead{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+.dayhead .eyebrow{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.dayhead .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink)}
+.pill.deload{background:color-mix(in srgb,var(--z-s) 16%,transparent);color:var(--z-s)}
+.progress{height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--z-e);border-radius:999px;transition:width .3s}
+
+/* Schede */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 14px 10px}
+.card-h .kind{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--accent)}
+.card-h .kind.run{color:var(--z-e)}
+.card-h .dur{font-family:var(--display);font-size:20px;font-weight:700;white-space:nowrap}
+.card-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.banner{font-size:13px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--z-s) 12%,transparent);color:var(--ink);border-left:3px solid var(--z-s)}
+.banner.keep{background:color-mix(in srgb,var(--z-t) 12%,transparent);border-left-color:var(--z-t)}
+
+/* Blocchi corsa */
+.blocks{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.blk{display:grid;grid-template-columns:4px 1fr;background:var(--surface)}
+.blk+.blk{border-top:1px solid var(--line)}
+.blk .bar{background:var(--zc,var(--muted))}
+.blk .in{padding:9px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.blk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.blk .d{font-family:var(--display);font-size:22px;font-weight:700}
+.blk .pace{font-size:13px;font-weight:600;color:var(--zc,var(--muted))}
+.blk .t{font-size:13px;color:var(--muted)}
+.z-E{--zc:var(--z-e)} .z-T{--zc:var(--z-t)} .z-I{--zc:var(--z-i)} .z-X{--zc:var(--z-x)} .z-S{--zc:var(--z-s)}
+
+.sub-h{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.warm{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.warm li{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.warm li:last-child{border-bottom:0}
+.warm .wn{min-width:0}
+.warm .wn b{font-weight:600}
+.warm .wn span{color:var(--muted)}
+
+/* Esercizi */
+.ex{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}
+.ex .tag{font-family:var(--display);font-weight:700;font-size:18px;color:var(--muted);text-align:center;padding-top:2px}
+.ex .main{min-width:0;display:flex;flex-direction:column;gap:5px}
+.ex .name{font-weight:600;font-size:15px}
+.ex .rx{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.05}
+.ex .note{font-size:13px;color:var(--muted)}
+.ex.done .name,.ex.done .rx{opacity:.45;text-decoration:line-through;text-decoration-thickness:1px}
+.ex.sup{border-top-style:dashed}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink)}
+.btn svg{width:14px;height:14px;flex:0 0 auto}
+.btn.timer{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent}
+.supnote{font-size:12px;color:var(--muted);font-style:italic}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-left:auto;cursor:pointer;user-select:none}
+.check input{width:22px;height:22px;accent-color:var(--z-e);margin:0}
+
+.rest{padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rest p{color:var(--muted);max-width:42ch}
+
+/* Ritmi e guida */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600;font-size:14px}
+.field input{font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:220px}
+.field .hint{font-size:12px;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:6px 6px 6px 0;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 6px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.zname{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.zname::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--zc)}
+.guide{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.guide ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.guide b{font-weight:600}
+.est{font-size:12px;font-weight:600;color:var(--z-t)}
+.foot{font-size:12px;color:var(--muted);text-align:center}
+.linkbtn{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:12px;padding:4px}
+
+/* Timer */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px;
+  padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+.timer.end{background:var(--z-e)}
+.timer .t-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.timer .t-label{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer .t-time{font-family:var(--display);font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.timer button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;padding:10px 14px;font-weight:600}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div>
+      <small>8 settimane · Lun–Ven</small>
+      <h1>Corsa e Forza</h1>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sezioni">
+    <button type="button" data-action="view" data-v="plan" aria-pressed="true">Allenamento</button>
+    <button type="button" data-action="view" data-v="pace" aria-pressed="false">Ritmi e test</button>
+    <button type="button" data-action="view" data-v="guide" aria-pressed="false">Guida</button>
+  </nav>
+
+  <main id="app" class="wrap-inner" style="display:flex;flex-direction:column;gap:14px"></main>
+</div>
+
+<div id="timer" class="timer" hidden role="status" aria-live="polite">
+  <div class="t-info"><span class="t-label" id="tLabel">Recupero</span><span class="t-time" id="tTime">0:00</span></div>
+  <button type="button" id="tAdd">+15″</button>
+  <button type="button" id="tStop">Stop</button>
+</div>
+
+<script>
+(function(){
+/* ---------- Archivio locale (solo su questo dispositivo) ---------- */
+const store={
+  get(k,d){try{const v=localStorage.getItem('pcf:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('pcf:'+k,JSON.stringify(v))}catch(e){}}
+};
+const S={
+  view:'plan',
+  t5k:store.get('t5k',null),       // secondi; null = stima
+  pullMax:store.get('pullMax',6),
+  start:store.get('start',''),
+  done:store.get('done',{}),
+  week:1, day:'lun'
+};
+const EST_5K=27*60+20;
+
+/* ---------- Utilità ---------- */
+const DEL=w=>w===4||w===8;
+const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),r=s%60;return m+':'+String(r).padStart(2,'0')};
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const img=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
+const ICON_PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5z"/></svg>';
+const ICON_IMG='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3h12v10H2z"/><path fill="currentColor" d="M3.5 12l3-4 2 2.5 1.5-2 2.5 3.5z"/></svg>';
+const ICON_CLOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5.5v3l2 1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+function pace5k(){return (S.t5k||EST_5K)/5}
+function zones(){
+  const p=pace5k();
+  return {E:[p+60,p+90],T:[p+15,p+20],I:[p-5,p]};
+}
+function paceText(z){
+  const Z=zones();
+  if(Z[z]) return fmt(Z[z][0])+'–'+fmt(Z[z][1])+'/km';
+  if(z==='S') return '~90% della velocità massima';
+  if(z==='X') return 'a tutta, ritmo costante';
+  return '';
+}
+const ZLABEL={E:'Facile',T:'Soglia',I:'Intervalli',S:'Allunghi',X:'Prova'};
+
+/* ---------- Corsa ---------- */
+const WARM_Q=[
+  {n:'Corsa facile',d:'12′',q:'easy running warm up before intervals'},
+  {n:'Skip A',d:'2 × 20 m',q:'A skip running drill'},
+  {n:'Calciata dietro',d:'2 × 20 m',q:'butt kicks running drill'},
+  {n:'Allunghi',d:'3 × 20″',q:'running strides how to'}
+];
+const WARM_E=[
+  {n:'Primi 5′ molto lenti',d:'fanno da riscaldamento',q:'how to warm up for an easy run'}
+];
+const RUN={
+  tue:[40,40,40,40,45,45,45,40],
+  thu:[40,40,40,40,40,45,45,40],
+  str:[4,6,6,0,6,6,6,0],
+  long:[45,50,55,45,55,60,65,50]
+};
+const WU={d:'12′',t:'Riscaldamento facile + esercizi tecnici',z:'E'};
+const CD={d:'8′',t:'Defaticamento',z:'E'};
+const EASY_DELOAD={title:'Facile + allunghi',total:45,warm:'e',blocks:[{d:'40′',t:'Corsa facile, settimana di scarico',z:'E'},{d:'6 × 20″',t:'Allunghi, 60–90″ camminando tra uno e l’altro',z:'S'}]};
+const Q={
+  1:{title:'Prova 5 km',total:45,warm:'q',blocks:[WU,{d:'5 km',t:'Al massimo che riesci a tenere, ritmo costante. Annota il tempo e inseriscilo in “Ritmi e test”.',z:'X'},CD]},
+  2:{title:'Intervalli 4 × 4′',total:45,warm:'q',blocks:[WU,{d:'4 × 4′',t:'3′ di corsetta lenta tra le ripetute',z:'I'},CD]},
+  3:{title:'Soglia 3 × 8′',total:48,warm:'q',blocks:[WU,{d:'3 × 8′',t:'2′ di corsetta lenta tra le ripetute',z:'T'},CD]},
+  4:EASY_DELOAD,
+  5:{title:'Intervalli 5 × 4′',total:52,warm:'q',blocks:[WU,{d:'5 × 4′',t:'3′ di corsetta lenta tra le ripetute',z:'I'},CD]},
+  6:{title:'Soglia 2 × 12′',total:47,warm:'q',blocks:[WU,{d:'2 × 12′',t:'3′ di corsetta lenta tra le due',z:'T'},CD]},
+  7:{title:'Intervalli 6 × 3′ + soglia 8′',total:59,warm:'q',blocks:[WU,{d:'6 × 3′',t:'2′ di corsetta lenta tra le ripetute',z:'I'},{d:'3′',t:'Corsetta lenta',z:'E'},{d:'8′',t:'Soglia continua',z:'T'},CD]},
+  8:EASY_DELOAD
+};
+function runFor(w,kind){
+  const i=w-1;
+  if(kind==='Q') return Object.assign({label:'Corsa di qualità'},Q[w]);
+  if(kind==='E1'){const m=RUN.tue[i];return {label:'Corsa facile',title:m+'′ facili',total:m,warm:'e',blocks:[{d:m+'′',t:'Ritmo di conversazione: devi riuscire a parlare a frasi intere.',z:'E'}]}}
+  if(kind==='E2'){const m=RUN.thu[i],n=RUN.str[i];const b=[{d:m+'′',t:'Ritmo di conversazione.',z:'E'}];
+    if(n) b.push({d:n+' × 20″',t:'Allunghi a fine corsa, 60–90″ camminando tra uno e l’altro',z:'S'});
+    return {label:'Corsa facile',title:m+'′ facili'+(n?' + allunghi':''),total:m+(n?5:0),warm:'e',blocks:b}}
+  if(kind==='L'){const m=RUN.long[i];return {label:'Corsa lunga',title:'Lungo '+m+'′',total:m,warm:'e',blocks:[{d:m+'′',t:'Tutto facile. Se a fine corsa sei ancora a ritmo di conversazione, hai fatto bene.',z:'E'}]}}
+}
+
+/* ---------- Forza ---------- */
+function pullRx(w){
+  const b=Math.max(2,Math.round(S.pullMax*0.5));
+  if(w===4) return 'Test: 1 serie al massimo, poi 2 × 3';
+  if(w===8) return '3 × 3';
+  return '5 × '+(b+((w-1)%4));
+}
+const STR={
+  UA:{kind:'Forza',title:'Parte superiore A',sub:'Trazioni e dip',total:45,
+    warm:[
+      {n:'Appeso alla sbarra',d:'2 × 20–30″',q:'dead hang pull up bar'},
+      {n:'Trazioni scapolari',d:'2 × 8',q:'scapular pull ups'},
+      {n:'Rotazioni di spalle e braccia',d:'30″',q:'shoulder warm up arm circles'}
+    ],
+    items:[
+      {id:'ua1',tag:'1',name:'Trazioni prone',fn:pullRx,rest:150,note:'Palmi in avanti, presa poco più larga delle spalle. Lontano dal cedimento (RIR 2–3), discesa controllata. Quando reggi 5 × 8 aggiungi lo zaino con i dischi.',q:'pull up proper form'},
+      {id:'ua2',tag:'2',name:'Dip alle parallele',sets:4,reps:'6–10',fn:w=>w===4?'Test: 1 serie al massimo, poi 2 × 5':null,rest:120,note:'RIR 2. Spalle basse, busto leggermente in avanti. Se ne fai meno di 5: 4 × 3 solo in discesa, in 5″.',q:'parallel bar dips proper form'},
+      {id:'ua3a',tag:'3a',name:'Rematore con un manubrio',sets:3,reps:'12–20 per braccio',rest:0,note:'Mano e ginocchio appoggiati, tira il gomito verso l’anca, 1″ di pausa in alto.',q:'one arm dumbbell row form'},
+      {id:'ua3b',tag:'3b',name:'Piegamenti con piedi rialzati',sets:3,reps:'max con RIR 2',rest:90,sup:true,note:'Piedi sul divano, corpo in linea dalla testa ai talloni.',q:'decline push up form'},
+      {id:'ua4',tag:'4',name:'Distensioni sopra la testa con manubri',sets:3,reps:'10–15',rest:75,note:'In piedi, glutei e addome contratti, senza inarcare la schiena.',q:'standing dumbbell shoulder press form'},
+      {id:'ua5',tag:'5',name:'Ginocchia al petto da appeso',sets:3,reps:'8–12',rest:60,note:'Senza dondolare. Quando diventa facile passa a gambe tese.',q:'hanging knee raise to leg raise progression'}
+    ]},
+  LA:{kind:'Forza',title:'Gambe A',sub:'Pliometria + gambe pesanti',total:50,
+    warm:[
+      {n:'Ponte glutei',d:'10',q:'glute bridge form'},
+      {n:'Squat a corpo libero',d:'10',q:'bodyweight squat form'},
+      {n:'Slanci della gamba',d:'10 per gamba',q:'leg swings warm up'}
+    ],
+    items:[
+      {id:'la1',tag:'1',name:'Pogo jump',sets:3,reps:'20 contatti',rest:60,note:'Saltelli rimbalzati sulle caviglie, ginocchia quasi tese, contatti brevi. Sempre a inizio seduta.',q:'pogo jumps for runners'},
+      {id:'la2',tag:'2',name:'Split jump alternati',sets:3,reps:'5 per gamba',rest:90,note:'Atterraggio morbido e silenzioso. Se perdi qualità, fermati.',q:'split jump lunge jump form'},
+      {id:'la3',tag:'3',name:'Split squat bulgaro',sets:4,reps:'8–12 per gamba',rest:90,note:'Piede dietro sul divano, manubri in mano o zaino. RIR 1–2, discesa in 3″.',q:'bulgarian split squat dumbbell form'},
+      {id:'la4',tag:'4',name:'Stacco rumeno su una gamba',sets:3,reps:'10–12 per gamba',rest:75,note:'Un manubrio. Schiena neutra, porta l’anca indietro, gamba di appoggio leggermente piegata.',q:'single leg romanian deadlift dumbbell form'},
+      {id:'la5',tag:'5',name:'Nordic curl',sets:3,reps:'3–6',fn:w=>(w===1||DEL(w))?'2 × 3':null,rest:120,note:'Talloni bloccati sotto il divano. Scendi in 4–5″, risali spingendo con le mani. Le prime volte fa venire molto indolenzimento.',q:'nordic hamstring curl at home couch'},
+      {id:'la6',tag:'6',name:'Polpacci su una gamba sul gradino',fn:w=>DEL(w)?'2 × 15 gamba tesa + 1 × 15 piegata':'3 × 12–20 gamba tesa + 2 × 15 ginocchio piegato',rest:60,note:'Manubrio nella mano dalla parte della gamba che lavora. Scendi sotto il gradino, 1″ di pausa in alto.',q:'single leg calf raise on step'},
+      {id:'la7',tag:'7',name:'Copenhagen plank',sets:2,reps:'20–30″ per lato',rest:45,note:'Versione corta: ginocchio della gamba sopra appoggiato sul divano.',q:'copenhagen plank short lever'}
+    ]},
+  UB:{kind:'Forza',title:'Parte superiore B',sub:'Trazioni supine e spinte',total:40,
+    warm:[
+      {n:'Appeso alla sbarra',d:'20″',q:'dead hang pull up bar'},
+      {n:'Piegamenti facili',d:'10',q:'push up proper form'},
+      {n:'Rotazioni di spalle e braccia',d:'30″',q:'shoulder warm up arm circles'}
+    ],
+    items:[
+      {id:'ub1',tag:'1',name:'Trazioni presa supina',sets:4,reps:'4–6',fn:w=>DEL(w)?'2 × 3':null,rest:120,note:'Palmi verso di te, presa alla larghezza delle spalle. RIR 2.',q:'chin up proper form'},
+      {id:'ub2',tag:'2',name:'Pike push-up',sets:3,reps:'6–12',rest:90,note:'Bacino alto, testa verso il pavimento. Piedi a terra, poi sul divano quando diventa facile.',q:'pike push up progression'},
+      {id:'ub3a',tag:'3a',name:'Piegamenti arciere',sets:3,reps:'5–8 per lato',rest:0,note:'Un braccio lavora, l’altro resta disteso di lato.',q:'archer push up tutorial'},
+      {id:'ub3b',tag:'3b',name:'Rematore con un manubrio',sets:3,reps:'12–15 per braccio',rest:75,sup:true,note:'Come il lunedì, discesa lenta.',q:'one arm dumbbell row form'},
+      {id:'ub4a',tag:'4a',name:'Curl con manubri',sets:3,reps:'12–15',rest:0,note:'Gomiti fermi ai fianchi.',q:'dumbbell bicep curl proper form'},
+      {id:'ub4b',tag:'4b',name:'Hollow hold',sets:3,reps:'20–40″',rest:60,sup:true,note:'Sdraiato sulla schiena, zona lombare schiacciata a terra, gambe e spalle sollevate.',q:'hollow body hold tutorial'}
+    ]},
+  LB:{kind:'Forza',title:'Gambe B + core',sub:'Mantenimento',total:30,keep:true,
+    warm:[{n:'Il lungo fa da riscaldamento',d:'—',q:'post run strength routine'}],
+    items:[
+      {id:'lb1',tag:'1',name:'Hip thrust su una gamba',sets:3,reps:'12–15 per gamba',rest:60,note:'Spalle sul divano, 1″ di pausa in alto.',q:'single leg hip thrust couch'},
+      {id:'lb2',tag:'2',name:'Goblet squat',sets:3,reps:'12–15',fn:w=>DEL(w)?null:'2–3 × 12–15',rest:75,note:'Un manubrio con tutti i dischi, tenuto al petto.',q:'goblet squat dumbbell form'},
+      {id:'lb3',tag:'3',name:'Polpacci a ginocchio piegato (soleo)',sets:3,reps:'15–20',rest:45,note:'Ginocchia piegate per tutto il movimento.',q:'bent knee calf raise soleus'},
+      {id:'lb4',tag:'4',name:'Plank laterale',sets:2,reps:'30–45″ per lato',rest:30,note:'Corpo in linea, bacino alto.',q:'side plank proper form'},
+      {id:'lb5',tag:'5',name:'Dead bug',sets:2,reps:'8 per lato',rest:30,note:'Lento, schiena sempre appoggiata a terra.',q:'dead bug exercise form'}
+    ]}
+};
+function rxOf(it,w){
+  const f=it.fn&&it.fn(w);
+  if(f) return f;
+  return (DEL(w)?2:it.sets)+' × '+it.reps;
+}
+
+/* ---------- Giorni ---------- */
+const DAYS=[
+  {key:'lun',short:'Lun',long:'Lunedì',run:'Q',str:'UA'},
+  {key:'mar',short:'Mar',long:'Martedì',run:'E1',str:'LA'},
+  {key:'mer',short:'Mer',long:'Mercoledì',rest:true},
+  {key:'gio',short:'Gio',long:'Giovedì',run:'E2',str:'UB'},
+  {key:'ven',short:'Ven',long:'Venerdì',run:'L',str:'LB'},
+  {key:'we',short:'S–D',long:'Weekend',rest:true}
+];
+const dayOf=k=>DAYS.find(d=>d.key===k);
+const TODAY=({1:'lun',2:'mar',3:'mer',4:'gio',5:'ven',6:'we',0:'we'})[new Date().getDay()];
+function weekFromStart(){
+  if(!S.start) return null;
+  const st=new Date(S.start+'T00:00:00'); if(isNaN(st)) return null;
+  const now=new Date(); now.setHours(0,0,0,0);
+  const w=Math.floor((now-st)/86400000/7)+1;
+  return w;
+}
+function ids(d){const day=dayOf(d);if(day.rest) return [];return ['run'].concat(STR[day.str].items.map(i=>i.id))}
+function prog(w,d){const l=ids(d);const n=l.filter(id=>S.done[w+'|'+d+'|'+id]).length;return [n,l.length]}
+
+/* ---------- Render ---------- */
+const app=document.getElementById('app');
+function links(q){
+  return '<a class="btn ghost" href="'+yt(q)+'" target="_blank" rel="noopener">'+ICON_PLAY+'Video</a>'+
+         '<a class="btn ghost" href="'+img(q)+'" target="_blank" rel="noopener">'+ICON_IMG+'Immagini</a>';
+}
+function warmList(arr){
+  return '<ul class="warm">'+arr.map(x=>'<li><div class="wn"><b>'+x.n+'</b> <span>'+x.d+'</span></div><a class="btn ghost" href="'+yt(x.q)+'" target="_blank" rel="noopener" aria-label="Video: '+x.n+'">'+ICON_PLAY+'Video</a></li>').join('')+'</ul>';
+}
+function chk(w,d,id,label){
+  const k=w+'|'+d+'|'+id;
+  return '<label class="check"><input type="checkbox" id="ck-'+w+'-'+d+'-'+id+'" data-ck="'+k+'"'+(S.done[k]?' checked':'')+'>'+label+'</label>';
+}
+
+function renderPlan(){
+  const cur=weekFromStart();
+  let h='';
+  // Settimane
+  h+='<section><div class="row-label">Settimana</div><div class="chips" role="group" aria-label="Settimana">';
+  for(let w=1;w<=8;w++){
+    const isNow=cur===w;
+    h+='<button type="button" class="chip'+(isNow?' now':'')+'" data-action="week" data-w="'+w+'" aria-pressed="'+(S.week===w)+'">'+w+'<span class="sub">'+(DEL(w)?'scarico':(w===1?'test':'&nbsp;'))+'</span></button>';
+  }
+  h+='</div>';
+  if(cur&&cur>8) h+='<p class="foot" style="text-align:left;margin-top:8px">Blocco di 8 settimane completato. Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e test” e reimposta la data di inizio.</p>';
+  h+='</section>';
+  // Giorni
+  h+='<section><div class="row-label">Giorno</div><div class="chips" role="group" aria-label="Giorno">';
+  DAYS.forEach(d=>{
+    const [n,t]=prog(S.week,d.key);
+    const full=t>0&&n===t;
+    h+='<button type="button" class="chip'+(d.key===TODAY?' now':'')+(full?' full':'')+'" data-action="day" data-d="'+d.key+'" aria-pressed="'+(S.day===d.key)+'">'+d.short+'<span class="sub">'+(d.rest?'riposo':(full?'fatto':n+'/'+t))+'</span></button>';
+  });
+  h+='</div></section>';
+
+  const day=dayOf(S.day), w=S.week;
+  if(day.rest){
+    h+='<div class="dayhead"><span class="eyebrow">'+day.long+' · Settimana '+w+'</span><h2>Riposo</h2></div>';
+    h+='<div class="card rest"><h3>Giorno di recupero</h3><p>'+(day.key==='mer'
+      ?'Niente corsa e niente forza. Va bene una camminata o 10 minuti di mobilità leggera. Domani si riparte con la corsa facile e la parte superiore.'
+      :'Due giorni di recupero completo. Lunedì c’è la corsa di qualità: arrivaci riposato. Se vuoi muoverti, camminata o bici tranquilla.')+'</p></div>';
+    app.innerHTML=h; return;
+  }
+
+  const run=runFor(w,day.run), st=STR[day.str];
+  const [n,t]=prog(w,day.key);
+  const tot=run.total+st.total+10;
+  h+='<div class="dayhead"><span class="eyebrow">'+day.long+' · Settimana '+w+'</span>'+
+     '<h2>'+run.title+' + '+st.title+'</h2>'+
+     '<div class="meta"><span class="num">circa '+Math.floor(tot/60)+'h'+String(tot%60).padStart(2,'0')+'′ in tutto</span>'+(DEL(w)?'<span class="pill deload">Settimana di scarico</span>':'')+'<span class="num" id="progTxt">'+n+'/'+t+' completati</span></div>'+
+     '<div class="progress" aria-hidden="true"><i id="progBar" style="width:'+(t?n/t*100:0)+'%"></i></div></div>';
+
+  // Corsa
+  h+='<article class="card"><div class="card-h"><div><div class="kind run">1 · '+run.label+'</div><h3>'+run.title+'</h3></div><div class="dur num">'+run.total+'′</div></div><div class="card-b">';
+  h+='<div class="sub-h">Riscaldamento</div>'+warmList(run.warm==='q'?WARM_Q:WARM_E);
+  h+='<div class="sub-h">Lavoro</div><div class="blocks">'+run.blocks.map(b=>
+    '<div class="blk z-'+b.z+'"><span class="bar"></span><div class="in"><div class="top"><span class="d num">'+b.d+'</span><span class="pace num">'+ZLABEL[b.z]+' · '+paceText(b.z)+'</span></div><span class="t">'+b.t+'</span></div></div>').join('')+'</div>';
+  if(!S.t5k) h+='<p class="est">Ritmi stimati da un 5 km in 27:20. Dopo la prova inserisci il tuo tempo in “Ritmi e test”.</p>';
+  h+='<div class="actions">'+(run.blocks.some(b=>b.z==='S')?'<a class="btn ghost" href="'+yt('running strides how to')+'" target="_blank" rel="noopener">'+ICON_PLAY+'Come fare gli allunghi</a>':'')+chk(w,day.key,'run','Corsa fatta')+'</div>';
+  h+='</div></article>';
+
+  // Pausa
+  h+='<p class="foot">Pausa di 5–15′: bevi'+(day.run==='Q'||day.run==='L'?' e mangia qualcosa di veloce, per esempio una banana':'')+'.</p>';
+
+  // Forza
+  h+='<article class="card"><div class="card-h"><div><div class="kind">2 · '+st.kind+' · '+st.sub+'</div><h3>'+st.title+'</h3></div><div class="dur num">~'+st.total+'′</div></div><div class="card-b">';
+  if(DEL(w)) h+='<div class="banner">Settimana di scarico: 2 serie per esercizio e fermati con 4 ripetizioni ancora in canna (RIR 4).</div>';
+  if(st.keep) h+='<div class="banner keep">Seduta di mantenimento dopo il lungo: RIR 3, nessuna serie a cedimento.</div>';
+  h+='<div class="sub-h">Riscaldamento</div>'+warmList(st.warm);
+  h+='<div class="sub-h">Esercizi</div><div>';
+  st.items.forEach((it,ix)=>{
+    const k=w+'|'+day.key+'|'+it.id;
+    const nextSup=st.items[ix+1]&&st.items[ix+1].sup;
+    h+='<div class="ex'+(S.done[k]?' done':'')+(it.sup?' sup':'')+'" data-ex="'+k+'"><div class="tag">'+it.tag+'</div><div class="main">'+
+       '<div class="name">'+it.name+'</div><div class="rx num">'+rxOf(it,w)+'</div>'+
+       '<div class="note">'+it.note+'</div>'+
+       (it.rest===0&&nextSup?'<div class="supnote">Superset: passa subito al '+st.items[ix+1].tag+', poi recupera.</div>':'')+
+       '<div class="actions">'+links(it.q)+
+       (it.rest>0?'<button type="button" class="btn timer" data-action="timer" data-s="'+it.rest+'" data-n="'+it.name.replace(/"/g,'')+'">'+ICON_CLOCK+'<span class="num">'+fmt(it.rest)+'</span></button>':'')+
+       chk(w,day.key,it.id,'Fatto')+'</div></div></div>';
+  });
+  h+='</div></div></article>';
+  h+='<div class="foot"><button type="button" class="linkbtn" data-action="reset">Azzera le spunte di questo giorno</button></div>';
+  app.innerHTML=h;
+}
+
+function renderPace(){
+  const Z=zones(), p=pace5k();
+  const t=S.t5k?fmt(S.t5k):'';
+  let h='<div class="dayhead"><span class="eyebrow">Ritmi e test</span><h2>I tuoi valori</h2><div class="meta">I ritmi della corsa e le ripetizioni delle trazioni si ricalcolano da qui.</div></div>';
+  h+='<article class="card"><div class="card-b" style="padding-top:14px">';
+  h+='<div class="field"><label for="in5k">Tempo sui 5 km (mm:ss)</label><input id="in5k" inputmode="numeric" placeholder="27:20" value="'+t+'" autocomplete="off"><span class="hint">'+(S.t5k?'Passo medio '+fmt(p)+'/km.':'Per ora uso una stima di 27:20. Inserisci il tempo della prova della settimana 1.')+'</span></div>';
+  h+='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Zona</th><th>Ritmo</th><th>Come la senti</th></tr></thead><tbody>'+
+    '<tr class="z-E"><td><span class="zname">Facile</span></td><td class="num">'+fmt(Z.E[0])+'–'+fmt(Z.E[1])+'</td><td>Parli a frasi intere. Fatica 3–4 su 10.</td></tr>'+
+    '<tr class="z-T"><td><span class="zname">Soglia</span></td><td class="num">'+fmt(Z.T[0])+'–'+fmt(Z.T[1])+'</td><td>Dura ma gestibile, frasi brevi. 6–7 su 10.</td></tr>'+
+    '<tr class="z-I"><td><span class="zname">Intervalli</span></td><td class="num">'+fmt(Z.I[0])+'–'+fmt(Z.I[1])+'</td><td>Riesci a dire 1–2 parole. 8–9 su 10.</td></tr>'+
+    '<tr class="z-S"><td><span class="zname">Allunghi</span></td><td>~90% vel. max</td><td>Veloce ma sciolto, mai uno sprint tirato.</td></tr>'+
+    '</tbody></table></div>';
+  h+='<p class="hint" style="font-size:12px;color:var(--muted)">Ritmi in min/km. Se il ritmo e la sensazione non coincidono, conta la sensazione: caldo, vento e salite cambiano il ritmo, non la fatica.</p>';
+  h+='</div></article>';
+
+  h+='<article class="card"><div class="card-b" style="padding-top:14px">';
+  h+='<div class="field"><label for="inPull">Massimale di trazioni prone</label><input id="inPull" type="number" min="1" max="40" inputmode="numeric" value="'+S.pullMax+'"><span class="hint">Le serie del lunedì usano circa il 50% del massimale, +1 ripetizione a settimana. Rifai il test il lunedì della settimana 4 e aggiorna il valore.</span></div>';
+  h+='</div></article>';
+
+  h+='<article class="card"><div class="card-b" style="padding-top:14px">';
+  h+='<div class="field"><label for="inStart">Data di inizio (lunedì della settimana 1)</label><input id="inStart" type="date" value="'+(S.start||'')+'"><span class="hint">Con la data impostata la pagina apre da sola la settimana e il giorno corretti.</span></div>';
+  h+='</div></article>';
+  app.innerHTML=h;
+}
+
+function renderGuide(){
+  app.innerHTML=
+  '<div class="dayhead"><span class="eyebrow">Guida</span><h2>Come funziona il piano</h2></div>'+
+  card('Usare la pagina','<ul><li><b>Video</b> e <b>Immagini</b> aprono una ricerca su YouTube o Google già impostata sull’esercizio. Scegli un video con una dimostrazione chiara.</li><li>Il pulsante con l’orologio avvia il <b>timer di recupero</b>. A fine recupero il telefono emette un suono.</li><li>Le <b>spunte</b> e i tuoi valori restano salvati solo su questo telefono e browser.</li><li>Per averla come un’app: in Chrome tocca il menu <b>⋮</b> e poi <b>Aggiungi a schermata Home</b>.</li></ul>')+
+  card('La settimana','<ul><li><b>Lun</b> qualità + parte superiore A</li><li><b>Mar</b> facile + gambe A</li><li><b>Mer</b> riposo</li><li><b>Gio</b> facile con allunghi + parte superiore B</li><li><b>Ven</b> lungo + gambe B e core</li><li><b>Sab–Dom</b> riposo</li></ul><p>Prima la corsa, poi la forza, con 5–15′ di pausa. Corsa intensa abbinata alla parte superiore, corsa facile abbinata alle gambe.</p>')+
+  card('Intensità della forza','<ul><li><b>RIR</b> sono le ripetizioni che ti restano: RIR 2 vuol dire fermarsi quando ne potresti fare ancora 2.</li><li><b>Doppia progressione</b>: quando completi tutte le serie al massimo delle ripetizioni indicate, rendi l’esercizio più difficile (più peso, zaino, discesa più lenta o variante più dura).</li><li><b>Zaino con i dischi</b>: aggiunge fino a 16 kg a trazioni, dip, piegamenti e split squat.</li><li><b>Settimane 4 e 8</b>: scarico, 2 serie e RIR 4.</li></ul>')+
+  card('Corsa','<ul><li>Circa l’80% del tempo va corso a ritmo facile. All’inizio sembra troppo lento, ed è normale.</li><li>Non allungare un’uscita singola più del 10% rispetto alla più lunga degli ultimi 30 giorni.</li><li>Nelle prime 2 settimane le corse facili devono essere davvero lente.</li></ul>')+
+  card('Recupero e alimentazione','<ul><li><b>Proteine</b>: 1,6–2,2 g per kg al giorno, in 3–4 pasti.</li><li><b>Prima della seduta</b>: spuntino con carboidrati 1–2 ore prima.</li><li><b>Dopo</b>: cena con 30–40 g di proteine e carboidrati.</li><li><b>Sonno</b>: 7–9 ore. Finisci la qualità del lunedì almeno 60–90′ prima di dormire.</li></ul>')+
+  card('Quando fermarsi','<p>Dolore localizzato e crescente (stinco, tendine d’Achille, ginocchio) che peggiora mentre corri: fermati 2–3 giorni invece di stringere i denti. L’indolenzimento muscolare diffuso dei primi giorni, soprattutto dopo i Nordic curl, è normale.</p>')+
+  card('Dopo la settimana 8','<p>Rifai la prova sui 5 km e il test delle trazioni, aggiorna i valori in “Ritmi e test”, reimposta la data di inizio e riparti con un nuovo blocco.</p>');
+}
+function card(t,b){return '<article class="card"><div class="card-h"><h3>'+t+'</h3></div><div class="card-b guide">'+b+'</div></article>'}
+
+function render(){
+  document.querySelectorAll('[data-action="view"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.view)));
+  if(S.view==='plan') renderPlan(); else if(S.view==='pace') renderPace(); else renderGuide();
+}
+
+/* ---------- Eventi ---------- */
+let resetArmed=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-action]'); if(!b) return;
+  const a=b.dataset.action;
+  if(a==='view'){S.view=b.dataset.v;render();window.scrollTo(0,0)}
+  else if(a==='week'){S.week=+b.dataset.w;store.set('week',S.week);render()}
+  else if(a==='day'){S.day=b.dataset.d;render()}
+  else if(a==='timer'){startTimer(+b.dataset.s,b.dataset.n)}
+  else if(a==='reset'){
+    if(resetArmed){clearTimeout(resetArmed);resetArmed=null;
+      ids(S.day).forEach(id=>delete S.done[S.week+'|'+S.day+'|'+id]);store.set('done',S.done);render();}
+    else{b.textContent='Tocca di nuovo per confermare';resetArmed=setTimeout(()=>{resetArmed=null;b.textContent='Azzera le spunte di questo giorno'},3000)}
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.ck){
+    const k=t.dataset.ck;
+    if(t.checked) S.done[k]=true; else delete S.done[k];
+    store.set('done',S.done);
+    const ex=document.querySelector('[data-ex="'+k+'"]'); if(ex) ex.classList.toggle('done',t.checked);
+    const [n,tt]=prog(S.week,S.day);
+    const pt=document.getElementById('progTxt'),pb=document.getElementById('progBar');
+    if(pt) pt.textContent=n+'/'+tt+' completati';
+    if(pb) pb.style.width=(tt?n/tt*100:0)+'%';
+    const chip=document.querySelector('[data-action="day"][data-d="'+S.day+'"]');
+    if(chip){const full=tt>0&&n===tt;chip.classList.toggle('full',full);chip.querySelector('.sub').textContent=full?'fatto':n+'/'+tt}
+    return;
+  }
+  if(t.id==='in5k'){
+    const m=String(t.value).trim().match(/^(\d{1,2})[:.,](\d{1,2})$/);
+    if(m&&+m[2]<60){S.t5k=(+m[1])*60+(+m[2]);store.set('t5k',S.t5k)}
+    else if(t.value.trim()===''){S.t5k=null;store.set('t5k',null)}
+    renderPace();
+  }
+  if(t.id==='inPull'){const v=parseInt(t.value,10);if(v>0&&v<60){S.pullMax=v;store.set('pullMax',v)}renderPace()}
+  if(t.id==='inStart'){S.start=t.value||'';store.set('start',S.start);const c=weekFromStart();if(c&&c>=1&&c<=8){S.week=c;store.set('week',c)}renderPace()}
+});
+
+/* ---------- Timer di recupero ---------- */
+const TB=document.getElementById('timer'),TT=document.getElementById('tTime'),TL=document.getElementById('tLabel');
+let tEnd=0,tInt=null,ac=null,wake=null,hideT=null;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function beep(){
+  if(!ac) return;
+  try{[0,0.25,0.5].forEach(o=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=880;os.connect(g);g.connect(ac.destination);
+    const t0=ac.currentTime+o;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.3,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.18);os.start(t0);os.stop(t0+0.2)})}catch(e){}
+}
+async function lock(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+function unlock(){try{if(wake){wake.release();wake=null}}catch(e){}}
+function startTimer(sec,name){
+  audio();lock();clearTimeout(hideT);
+  tEnd=Date.now()+sec*1000;TL.textContent='Recupero · '+name;TB.classList.remove('end');TB.hidden=false;
+  clearInterval(tInt);tick();tInt=setInterval(tick,250);
+}
+function tick(){
+  const left=Math.ceil((tEnd-Date.now())/1000);
+  TT.textContent=fmt(left);
+  if(left<=0){clearInterval(tInt);tInt=null;TB.classList.add('end');TT.textContent='Via!';TL.textContent='Recupero finito';beep();
+    try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    hideT=setTimeout(stopTimer,5000)}
+}
+function stopTimer(){clearInterval(tInt);tInt=null;clearTimeout(hideT);TB.hidden=true;unlock()}
+document.getElementById('tAdd').addEventListener('click',()=>{if(!tInt){tEnd=Date.now();TB.classList.remove('end');clearTimeout(hideT);tInt=setInterval(tick,250)}tEnd+=15000;tick()});
+document.getElementById('tStop').addEventListener('click',stopTimer);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tInt)lock()});
+
+/* ---------- Avvio ---------- */
+const cw=weekFromStart();
+S.week=(cw&&cw>=1&&cw<=8)?cw:(cw&&cw>8?8:store.get('week',1));
+S.day=TODAY;
+render();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+</script>
+</body>
+</html>
