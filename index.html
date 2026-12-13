@@ -126,7 +126,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink)}
 .btn svg{width:14px;height:14px;flex:0 0 auto}
-.btn.timer{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.btn.tbtn{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .btn.ghost{background:transparent}
 .supnote{font-size:12px;color:var(--muted);font-style:italic}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-left:auto;cursor:pointer;user-select:none}
@@ -234,11 +234,14 @@ const S={
   view:'plan',
   t5k:store.get('t5k',null),       // secondi; null = stima
   pullMax:store.get('pullMax',6),
+  dipMax:store.get('dipMax',2),
+  lthr:store.get('lthr',170),     // FC di soglia stimata
+
   start:store.get('start',''),
   done:store.get('done',{}),
   week:1, day:'lun'
 };
-const EST_5K=27*60+20;
+const EST_5K=28*60;   // stima dalla corsa di 10 km in 58:23
 
 /* ---------- Utilità ---------- */
 const DEL=w=>w===4||w===8;
@@ -260,6 +263,17 @@ function paceText(z){
   if(z==='S') return '~90% della velocità massima';
   if(z==='X') return 'a tutta, ritmo costante';
   return '';
+}
+/* Zone di frequenza cardiaca in percentuale della FC di soglia (schema di Friel per la corsa) */
+function hrZones(){
+  const L=S.lthr;
+  return {E:[null,Math.round(L*0.89)],T:[Math.round(L*0.95),Math.round(L*1.02)],I:[Math.round(L*1.0),null]};
+}
+function hrText(z){
+  const H=hrZones()[z]; if(!H) return '';
+  if(H[0]==null) return 'FC sotto '+H[1];
+  if(H[1]==null) return 'FC sopra '+H[0];
+  return 'FC '+H[0]+'–'+H[1];
 }
 const ZLABEL={E:'Facile',T:'Soglia',I:'Intervalli',S:'Allunghi',X:'Prova'};
 
@@ -318,7 +332,7 @@ const STR={
     ],
     items:[
       {id:'ua1',tag:'1',name:'Trazioni prone',fn:pullRx,rest:150,note:'Palmi in avanti, presa poco più larga delle spalle. Lontano dal cedimento (RIR 2–3), discesa controllata. Quando reggi 5 × 8 aggiungi lo zaino con i dischi.',q:'pull up proper form'},
-      {id:'ua2',tag:'2',name:'Dip alle parallele',sets:4,reps:'6–10',fn:w=>w===4?'Test: 1 serie al massimo, poi 2 × 5':null,rest:120,note:'RIR 2. Spalle basse, busto leggermente in avanti. Se ne fai meno di 5: 4 × 3 solo in discesa, in 5″.',q:'parallel bar dips proper form'},
+      {id:'ua2',tag:'2',dyn:'dip',name:'Dip alle parallele',sets:4,reps:'6–10',fn:w=>w===4?'Test: 1 serie al massimo, poi 2 × 5':null,rest:120,note:'RIR 2. Spalle basse, busto leggermente in avanti. Se ne fai meno di 5: 4 × 3 solo in discesa, in 5″.',q:'parallel bar dips proper form'},
       {id:'ua3a',tag:'3a',name:'Rematore con un manubrio',sets:3,reps:'12–20 per braccio',rest:0,note:'Mano e ginocchio appoggiati, tira il gomito verso l’anca, 1″ di pausa in alto.',q:'one arm dumbbell row form'},
       {id:'ua3b',tag:'3b',name:'Piegamenti con piedi rialzati',sets:3,reps:'max con RIR 2',rest:90,sup:true,note:'Piedi sul divano, corpo in linea dalla testa ai talloni.',q:'decline push up form'},
       {id:'ua4',tag:'4',name:'Distensioni sopra la testa con manubri',sets:3,reps:'10–15',rest:75,note:'In piedi, glutei e addome contratti, senza inarcare la schiena.',q:'standing dumbbell shoulder press form'},
@@ -380,7 +394,37 @@ const MOB={
     CALF
   ]
 };
+/* Dip: la scheda cambia in base al massimale (fase di preparazione, intermedia, piena) */
+function dipItem(base,w){
+  const m=S.dipMax, d=DEL(w);
+  if(m<5){
+    const s=n=>d?2:n;
+    return Object.assign({},base,{
+      name:'Dip: fase di preparazione',
+      rxText:w===4?'Test: 1 serie di dip al massimo, poi 2 × 20″ di tenuta':'3 esercizi uno dopo l’altro',
+      rest:90,
+      note:'Finché fai meno di 5 dip di fila. Recupera 90″ tra le serie. Nella settimana 4 rifai il test e aggiorna il massimale in “Ritmi e dati”: la scheda si adatta da sola.',
+      q:null,
+      subs:w===4?null:[
+        {n:'Tenuta in alto alle parallele',d:s(3)+' × 20–30″',q:'parallel bar support hold dips'},
+        {n:'Dip negativi, discesa in 5″',d:s(4)+' × 3',q:'negative dips eccentric tutorial'},
+        {n:'Dip assistiti, piedi su una sedia',d:s(3)+' × 6–10',q:'assisted dips feet on chair'}
+      ]
+    });
+  }
+  if(m<8){
+    const lo=Math.max(2,m-2), hi=m-1;
+    return Object.assign({},base,{
+      rxText:w===4?'Test: 1 serie al massimo, poi 2 × 3':(d?'2 × '+lo:'4 × '+lo+'–'+hi),
+      note:'RIR 1–2. Spalle basse, busto leggermente in avanti. Alla fine aggiungi 2 × 3 dip negativi con discesa in 5″. Quando arrivi a 8 dip di fila passi a 4 × 6–10.',
+      subs:null
+    });
+  }
+  return base;
+}
+function resolveItem(it,w){return it.dyn==='dip'?dipItem(it,w):it}
 function rxOf(it,w){
+  if(it.rxText) return it.rxText;
   const f=it.fn&&it.fn(w);
   if(f) return f;
   return (DEL(w)?2:it.sets)+' × '+it.reps;
@@ -479,8 +523,9 @@ function renderPlan(){
   h+='<article class="card"><div class="card-h"><div><div class="kind run">1 · '+run.label+'</div><h3>'+run.title+'</h3></div><div class="dur num">'+run.total+'′</div></div><div class="card-b">';
   h+='<div class="sub-h">Riscaldamento</div>'+warmList(run.warm==='q'?WARM_Q:WARM_E);
   h+='<div class="sub-h">Lavoro</div><div class="blocks">'+run.blocks.map(b=>
-    '<div class="blk z-'+b.z+'"><span class="bar"></span><div class="in"><div class="top"><span class="d num">'+b.d+'</span><span class="pace num">'+ZLABEL[b.z]+' · '+paceText(b.z)+'</span></div><span class="t">'+b.t+'</span></div></div>').join('')+'</div>';
-  if(!S.t5k) h+='<p class="est">Ritmi stimati da un 5 km in 27:20. Dopo la prova inserisci il tuo tempo in “Ritmi e dati”.</p>';
+    '<div class="blk z-'+b.z+'"><span class="bar"></span><div class="in"><div class="top"><span class="d num">'+b.d+'</span><span class="pace num">'+ZLABEL[b.z]+' · '+paceText(b.z)+(hrText(b.z)?' · '+hrText(b.z):'')+'</span></div><span class="t">'+b.t+'</span></div></div>').join('')+'</div>';
+  if(run.blocks.some(b=>b.z==='E')) h+='<p class="p-note">Nelle parti facili comanda la frequenza cardiaca: se supera '+hrZones().E[1]+', rallenta anche se il ritmo ti sembra lento.</p>';
+  if(!S.t5k) h+='<p class="est">Ritmi stimati da un 5 km in '+fmt(EST_5K)+', ricavato dalla tua corsa di 10 km. Dopo la prova inserisci il tuo tempo in “Ritmi e dati”.</p>';
   h+='<div class="actions">'+(run.blocks.some(b=>b.z==='S')?'<a class="btn ghost" href="'+yt('running strides how to')+'" target="_blank" rel="noopener">'+ICON_PLAY+'Come fare gli allunghi</a>':'')+chk(w,day.key,'run','Corsa fatta')+'</div>';
   h+='</div></article>';
 
@@ -493,15 +538,17 @@ function renderPlan(){
   if(st.keep) h+='<div class="banner keep">Seduta di mantenimento dopo il lungo: RIR 3, nessuna serie a cedimento.</div>';
   h+='<div class="sub-h">Riscaldamento</div>'+warmList(st.warm);
   h+='<div class="sub-h">Esercizi</div><div>';
-  st.items.forEach((it,ix)=>{
+  st.items.forEach((it0,ix)=>{
+    const it=resolveItem(it0,w);
     const k=w+'|'+day.key+'|'+it.id;
     const nextSup=st.items[ix+1]&&st.items[ix+1].sup;
     h+='<div class="ex'+(S.done[k]?' done':'')+(it.sup?' sup':'')+'" data-ex="'+k+'"><div class="tag">'+it.tag+'</div><div class="main">'+
        '<div class="name">'+it.name+'</div><div class="rx num">'+rxOf(it,w)+'</div>'+
        '<div class="note">'+it.note+'</div>'+
+       (it.subs?warmList(it.subs.map(x=>({n:x.n,d:x.d,q:x.q}))):'')+
        (it.rest===0&&nextSup?'<div class="supnote">Superset: passa subito al '+st.items[ix+1].tag+', poi recupera.</div>':'')+
-       '<div class="actions">'+links(it.q)+
-       (it.rest>0?'<button type="button" class="btn timer" data-action="timer" data-s="'+it.rest+'" data-n="'+it.name.replace(/"/g,'')+'">'+ICON_CLOCK+'<span class="num">'+fmt(it.rest)+'</span></button>':'')+
+       '<div class="actions">'+(it.q?links(it.q):'')+
+       (it.rest>0?'<button type="button" class="btn tbtn" data-action="timer" data-s="'+it.rest+'" data-n="'+it.name.replace(/"/g,'')+'">'+ICON_CLOCK+'<span class="num">'+fmt(it.rest)+'</span></button>':'')+
        chk(w,day.key,it.id,'Fatto')+'</div></div></div>';
   });
   h+='</div></div></article>';
@@ -553,18 +600,21 @@ function renderPace(){
   const t=S.t5k?fmt(S.t5k):'';
   let h='<div class="dayhead"><span class="eyebrow">Ritmi e dati</span><h2>I tuoi valori</h2><div class="meta">I ritmi della corsa e le ripetizioni delle trazioni si ricalcolano da qui.</div></div>';
   h+='<article class="card"><div class="card-b" style="padding-top:14px">';
-  h+='<div class="field"><label for="in5k">Tempo sui 5 km (mm:ss)</label><input id="in5k" inputmode="numeric" placeholder="27:20" value="'+t+'" autocomplete="off"><span class="hint">'+(S.t5k?'Passo medio '+fmt(p)+'/km.':'Per ora uso una stima di 27:20. Inserisci il tempo della prova della settimana 1.')+'</span></div>';
-  h+='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Zona</th><th>Ritmo</th><th>Come la senti</th></tr></thead><tbody>'+
-    '<tr class="z-E"><td><span class="zname">Facile</span></td><td class="num">'+fmt(Z.E[0])+'–'+fmt(Z.E[1])+'</td><td>Parli a frasi intere. Fatica 3–4 su 10.</td></tr>'+
-    '<tr class="z-T"><td><span class="zname">Soglia</span></td><td class="num">'+fmt(Z.T[0])+'–'+fmt(Z.T[1])+'</td><td>Dura ma gestibile, frasi brevi. 6–7 su 10.</td></tr>'+
-    '<tr class="z-I"><td><span class="zname">Intervalli</span></td><td class="num">'+fmt(Z.I[0])+'–'+fmt(Z.I[1])+'</td><td>Riesci a dire 1–2 parole. 8–9 su 10.</td></tr>'+
-    '<tr class="z-S"><td><span class="zname">Allunghi</span></td><td>~90% vel. max</td><td>Veloce ma sciolto, mai uno sprint tirato.</td></tr>'+
+  h+='<div class="field"><label for="in5k">Tempo sui 5 km (mm:ss)</label><input id="in5k" inputmode="numeric" placeholder="'+fmt(EST_5K)+'" value="'+t+'" autocomplete="off"><span class="hint">'+(S.t5k?'Passo medio '+fmt(p)+'/km.':'Per ora uso una stima di '+fmt(EST_5K)+', ricavata dalla tua corsa di 10 km in 58:23. Inserisci il tempo della prova sui 5 km.')+'</span></div>';
+  const HZ=hrZones();
+  h+='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Zona</th><th>Ritmo</th><th>FC</th><th>Come la senti</th></tr></thead><tbody>'+
+    '<tr class="z-E"><td><span class="zname">Facile</span></td><td class="num">'+fmt(Z.E[0])+'–'+fmt(Z.E[1])+'</td><td class="num">&lt; '+HZ.E[1]+'</td><td>Parli a frasi intere. Fatica 3–4 su 10.</td></tr>'+
+    '<tr class="z-T"><td><span class="zname">Soglia</span></td><td class="num">'+fmt(Z.T[0])+'–'+fmt(Z.T[1])+'</td><td class="num">'+HZ.T[0]+'–'+HZ.T[1]+'</td><td>Dura ma gestibile, frasi brevi. 6–7 su 10.</td></tr>'+
+    '<tr class="z-I"><td><span class="zname">Intervalli</span></td><td class="num">'+fmt(Z.I[0])+'–'+fmt(Z.I[1])+'</td><td class="num">&gt; '+HZ.I[0]+'</td><td>Riesci a dire 1–2 parole. 8–9 su 10.</td></tr>'+
+    '<tr class="z-S"><td><span class="zname">Allunghi</span></td><td>~90% vel. max</td><td>—</td><td>Veloce ma sciolto, mai uno sprint tirato.</td></tr>'+
     '</tbody></table></div>';
-  h+='<p class="hint" style="font-size:12px;color:var(--muted)">Ritmi in min/km. Se il ritmo e la sensazione non coincidono, conta la sensazione: caldo, vento e salite cambiano il ritmo, non la fatica.</p>';
+  h+='<p class="hint" style="font-size:12px;color:var(--muted)">Ritmi in min/km. Se il ritmo e la sensazione non coincidono, conta la sensazione: caldo, vento e salite cambiano il ritmo, non la fatica. Negli intervalli la FC sale durante la ripetuta: guarda il ritmo, non la FC.</p>';
+  h+='<div class="field"><label for="inLthr">FC di soglia (bpm)</label><input id="inLthr" type="number" min="120" max="210" inputmode="numeric" value="'+S.lthr+'"><span class="hint">Stimata 170 dalla tua corsa di 10 km, dove la FC si è fermata a 172–173 negli ultimi 5 km. Per misurarla meglio: 30′ da solo al massimo sostenibile, FC media degli ultimi 20′.</span></div>';
   h+='</div></article>';
 
   h+='<article class="card"><div class="card-b" style="padding-top:14px">';
   h+='<div class="field"><label for="inPull">Massimale di trazioni prone</label><input id="inPull" type="number" min="1" max="40" inputmode="numeric" value="'+S.pullMax+'"><span class="hint">Le serie del lunedì usano circa il 50% del massimale, +1 ripetizione a settimana. Rifai il test il lunedì della settimana 4 e aggiorna il valore.</span></div>';
+  h+='<div class="field"><label for="inDip">Massimale di dip alle parallele</label><input id="inDip" type="number" min="0" max="60" inputmode="numeric" value="'+S.dipMax+'"><span class="hint">Sotto 5: fase di preparazione (tenute, negativi, dip assistiti). Da 5 a 7: dip normali più qualche negativo. Da 8 in su: 4 × 6–10.</span></div>';
   h+='</div></article>';
 
   h+='<article class="card"><div class="card-b" style="padding-top:14px">';
@@ -586,7 +636,7 @@ function renderPace(){
 
 /* ---------- Backup ---------- */
 let pendingRestore=null;
-function backupData(){return {app:'corsa-e-forza',v:1,savedAt:new Date().toISOString(),t5k:S.t5k,pullMax:S.pullMax,start:S.start,week:S.week,done:S.done}}
+function backupData(){return {app:'corsa-e-forza',v:1,savedAt:new Date().toISOString(),t5k:S.t5k,pullMax:S.pullMax,dipMax:S.dipMax,lthr:S.lthr,start:S.start,week:S.week,done:S.done}}
 function bkMsg(html,err){const m=document.getElementById('bkMsg');if(m){m.innerHTML=html;m.classList.toggle('err',!!err)}}
 function backupSave(){
   try{
@@ -618,6 +668,9 @@ function backupApply(){
   const d=pendingRestore; if(!d) return; pendingRestore=null;
   S.t5k=(typeof d.t5k==='number'&&d.t5k>0)?d.t5k:null;
   S.pullMax=(typeof d.pullMax==='number'&&d.pullMax>0)?d.pullMax:6;
+  S.dipMax=(typeof d.dipMax==='number'&&d.dipMax>=0)?d.dipMax:S.dipMax;
+  S.lthr=(typeof d.lthr==='number'&&d.lthr>=120&&d.lthr<=210)?d.lthr:S.lthr;
+  store.set('dipMax',S.dipMax);store.set('lthr',S.lthr);
   S.start=typeof d.start==='string'?d.start:'';
   S.done={}; Object.keys(d.done).forEach(k=>{if(d.done[k]===true) S.done[k]=true});
   const cw=weekFromStart();
@@ -633,7 +686,7 @@ function renderGuide(){
   card('Usare la pagina','<ul><li><b>Video</b> e <b>Immagini</b> aprono una ricerca su YouTube o Google già impostata sull’esercizio. Scegli un video con una dimostrazione chiara.</li><li>Il pulsante con l’orologio avvia il <b>timer di recupero</b>. A fine recupero il telefono emette un suono.</li><li>Le <b>spunte</b> e i tuoi valori restano salvati solo su questo telefono e browser. Ogni tanto fai un <b>backup</b> da “Ritmi e dati”.</li><li>Il <b>Riepilogo</b> mostra tutte le 8 settimane: giorni fatti, parziali e saltati.</li><li>Per averla come un’app: in Chrome tocca il menu <b>⋮</b> e poi <b>Aggiungi a schermata Home</b>.</li></ul>')+
   card('La settimana','<ul><li><b>Lun</b> qualità + parte superiore A</li><li><b>Mar</b> facile + gambe A</li><li><b>Mer</b> riposo</li><li><b>Gio</b> facile con allunghi + parte superiore B</li><li><b>Ven</b> lungo + gambe B e core</li><li><b>Sab–Dom</b> riposo</li></ul><p>Prima la corsa, poi la forza, con 5–15′ di pausa. Corsa intensa abbinata alla parte superiore, corsa facile abbinata alle gambe.</p>')+
   card('Intensità della forza','<ul><li><b>RIR</b> sono le ripetizioni che ti restano: RIR 2 vuol dire fermarsi quando ne potresti fare ancora 2.</li><li><b>Doppia progressione</b>: quando completi tutte le serie al massimo delle ripetizioni indicate, rendi l’esercizio più difficile (più peso, zaino, discesa più lenta o variante più dura).</li><li><b>Zaino con i dischi</b>: aggiunge fino a 16 kg a trazioni, dip, piegamenti e split squat.</li><li><b>Settimane 4 e 8</b>: scarico, 2 serie e RIR 4.</li></ul>')+
-  card('Corsa','<ul><li>Circa l’80% del tempo va corso a ritmo facile. All’inizio sembra troppo lento, ed è normale.</li><li>Non allungare un’uscita singola più del 10% rispetto alla più lunga degli ultimi 30 giorni.</li><li>Nelle prime 2 settimane le corse facili devono essere davvero lente.</li></ul>')+
+  card('Corsa','<ul><li>Circa l’80% del tempo va corso a ritmo facile. All’inizio sembra troppo lento, ed è normale.</li><li><b>Frequenza cardiaca</b>: nelle corse facili tienila sotto il limite indicato. Se sale, rallenta o cammina 30″. Con il tempo, allo stesso battito correrai più veloce.</li><li><b>Cadenza</b>: sei intorno a 160–164 passi al minuto. Puoi alzarla del 5% circa (verso 170) con passi un po’ più corti: riduce il carico su anche e ginocchia. Va bene anche se non ci arrivi.</li><li>Non allungare un’uscita singola più del 10% rispetto alla più lunga degli ultimi 30 giorni.</li><li>Nelle prime 2 settimane le corse facili devono essere davvero lente.</li></ul>')+
   card('Recupero e alimentazione','<ul><li><b>Proteine</b>: 1,6–2,2 g per kg al giorno, in 3–4 pasti.</li><li><b>Prima della seduta</b>: spuntino con carboidrati 1–2 ore prima.</li><li><b>Dopo</b>: cena con 30–40 g di proteine e carboidrati.</li><li><b>Sonno</b>: 7–9 ore. Finisci la qualità del lunedì almeno 60–90′ prima di dormire.</li></ul>')+
   card('Se salti un giorno','<ul><li><b>Salti il lunedì</b>: fai slittare tutto di un giorno. Martedì la seduta del lunedì, mercoledì quella del martedì, giovedì e venerdì normali.</li><li><b>Salti il martedì</b>: recuperalo il mercoledì.</li><li><b>Salti il giovedì o il venerdì</b>: lascialo perdere e vai avanti. Mai due sedute nello stesso giorno.</li><li><b>Salti una settimana intera</b>: ripetila. Sposta in avanti di 7 giorni la data di inizio.</li><li><b>Salti 2 settimane o più</b>: torna indietro di 1–2 settimane.</li></ul><p>Per una seduta recuperata in un altro giorno, segna le spunte sul giorno originale del piano.</p>')+
   card('Stretching e mobilità','<p>Non è obbligatorio. Lo stretching statico non riduce gli infortuni della corsa e non toglie l’indolenzimento: quello che protegge è la forza, che fai già. Prima dell’allenamento basta il riscaldamento dinamico. La sezione <b>Mobilità</b> alla fine di ogni giorno è facoltativa: falla se ti senti rigido o ti fa stare bene, dopo la forza, 2 × 30″ per posizione.</p>')+
@@ -696,6 +749,8 @@ document.addEventListener('change',e=>{
     else if(t.value.trim()===''){S.t5k=null;store.set('t5k',null)}
     renderPace();
   }
+  if(t.id==='inDip'){const v=parseInt(t.value,10);if(v>=0&&v<100){S.dipMax=v;store.set('dipMax',v)}renderPace()}
+  if(t.id==='inLthr'){const v=parseInt(t.value,10);if(v>=120&&v<=210){S.lthr=v;store.set('lthr',v)}renderPace()}
   if(t.id==='inPull'){const v=parseInt(t.value,10);if(v>0&&v<60){S.pullMax=v;store.set('pullMax',v)}renderPace()}
   if(t.id==='inStart'){S.start=t.value||'';store.set('start',S.start);const c=weekFromStart();if(c&&c>=1&&c<=8){S.week=c;store.set('week',c)}renderPace()}
 });
